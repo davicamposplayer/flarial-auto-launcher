@@ -1,6 +1,6 @@
 $ErrorActionPreference = "Stop"
 
-# 1. Resolve ONLY the real packaged Flarial app (ignores desktop .lnk shortcuts that contain "Flarial"!)
+# 1. Resolve ONLY the real packaged Flarial app (ignores desktop .lnk shortcuts that contain "Flarial")
 $appEntry = Get-StartApps | Where-Object { $_.Name -like "*Flarial*" -and $_.AppID -like "*!*" } | Select-Object -First 1
 if (-not $appEntry -or [string]::IsNullOrWhiteSpace($appEntry.AppID)) {
     Write-Warning "Flarial Launcher UWP package was not found."
@@ -101,4 +101,22 @@ if (-not $clickedViaUIA) {
     [Win32]::mouse_event(0x0002, 0, 0, 0, 0)
     Start-Sleep -Milliseconds 50
     [Win32]::mouse_event(0x0004, 0, 0, 0, 0)
+}
+
+# 5. Wait for Minecraft Bedrock to start, let Flarial finish injecting, then close the launcher
+$mcTimeout = (Get-Date).AddSeconds(30)
+$mcStarted = $false
+
+while ((Get-Date) -lt $mcTimeout) {
+    if (Get-Process -Name "Minecraft.Windows" -ErrorAction SilentlyContinue) {
+        $mcStarted = $true
+        break
+    }
+    Start-Sleep -Milliseconds 500
+}
+
+if ($mcStarted) {
+    # Wait 3 seconds so DLL injection completes cleanly before closing the launcher
+    Start-Sleep -Seconds 3
+    Get-Process -Name "*Flarial*" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 }
