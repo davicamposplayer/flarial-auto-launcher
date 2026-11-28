@@ -103,20 +103,47 @@ if (-not $clickedViaUIA) {
     [Win32]::mouse_event(0x0004, 0, 0, 0, 0)
 }
 
-# 5. Wait for Minecraft Bedrock to start, let Flarial finish injecting, then close the launcher
-$mcTimeout = (Get-Date).AddSeconds(30)
-$mcStarted = $false
+# 5. Wait until Minecraft's visible game window is fully loaded, wait for Flarial DLL injection, then close launcher
+$mcTimeout = (Get-Date).AddSeconds(60)
+$mcProc = $null
+$mcRect = New-Object Win32+RECT
 
 while ((Get-Date) -lt $mcTimeout) {
-    if (Get-Process -Name "Minecraft.Windows" -ErrorAction SilentlyContinue) {
-        $mcStarted = $true
-        break
+    $mcCandidates = Get-Process -Name "*Minecraft*" -ErrorAction SilentlyContinue |
+        Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero }
+
+    foreach ($p in $mcCandidates) {
+        if ([Win32]::IsWindowVisible($p.MainWindowHandle)) {
+            [Win32]::GetWindowRect($p.MainWindowHandle, [ref]$mcRect) | Out-Null
+            if (($mcRect.Right - $mcRect.Left) -gt 400 -and ($mcRect.Bottom - $mcRect.Top) -gt 300) {
+                $mcProc = $p
+                break
+            }
+        }
     }
+
+    if ($mcProc) { break }
     Start-Sleep -Milliseconds 500
 }
 
-if ($mcStarted) {
-    # Wait 3 seconds so DLL injection completes cleanly before closing the launcher
-    Start-Sleep -Seconds 3
-    Get-Process -Name "*Flarial*" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+if ($mcProc) {
+    # Wait for Flarial's DLL module to appear inside Minecraft (up to 15s), plus a 4-second initialization buffer
+    $injectTimeout = (Get-Date).AddSeconds(15)
+    while ((Get-Date) -lt $injectTimeout) {
+        $injected = $false
+        try {
+            $injected = ($mcProc.Modules | Where-Object { $_.ModuleName -like "*Flarial*" }).Count -gt 0
+        } catch {}
+
+        if ($injected) { break }
+        Start-Sleep -Milliseconds 500
+    }
+
+    # Extra 4-second buffer after Minecraft window & injection are ready so UI/hooks finish initializing
+    Start-Sleep -Seconds 4
+
+    # Close the launcher gracefully
+    Get-Process -Name "*Flarial*" -ErrorAction SilentlyContinue |
+        Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero } |
+        ForEach-Object { $_.CloseMainWindow() | Out-Null }
 }
