@@ -1,9 +1,9 @@
 $ErrorActionPreference = "Stop"
 
-# 1. Resolve the Flarial UWP/Packaged AppID safely
-$appEntry = Get-StartApps | Where-Object { $_.Name -like "*Flarial*" } | Select-Object -First 1
+# 1. Resolve ONLY the real packaged Flarial app (ignores desktop .lnk shortcuts that contain "Flarial"!)
+$appEntry = Get-StartApps | Where-Object { $_.Name -like "*Flarial*" -and $_.AppID -like "*!*" } | Select-Object -First 1
 if (-not $appEntry -or [string]::IsNullOrWhiteSpace($appEntry.AppID)) {
-    Write-Warning "Flarial Launcher was not found in installed apps."
+    Write-Warning "Flarial Launcher UWP package was not found."
     exit 1
 }
 
@@ -48,7 +48,6 @@ while ((Get-Date) -lt $timeout) {
             $width = $rect.Right - $rect.Left
             $height = $rect.Bottom - $rect.Top
 
-            # Ensure the window has real dimensions (not a 0x0 or splash handle)
             if ($width -gt 200 -and $height -gt 200) {
                 $targetHandle = $p.MainWindowHandle
                 break
@@ -68,7 +67,7 @@ if ($targetHandle -eq [IntPtr]::Zero) {
 # Give WebView2 time to finish loading the page DOM after the window frame appears
 Start-Sleep -Milliseconds 1500
 
-# 3. Try native UI Automation click on the "Launch" button first (doesn't hijack your mouse)
+# 3. Try native UI Automation click on the "Launch" button first
 $clickedViaUIA = $false
 try {
     $root = [System.Windows.Automation.AutomationElement]::FromHandle($targetHandle)
@@ -85,23 +84,21 @@ try {
         $clickedViaUIA = $true
     }
 } catch {
-    # WebView2 accessibility tree not exposed or button named differently; fall back to coordinate click
 }
 
 # 4. Safe coordinate fallback if UI Automation couldn't find the button
 if (-not $clickedViaUIA) {
-    [Win32]::ShowWindow($targetHandle, 9) | Out-Null # SW_RESTORE if minimized
+    [Win32]::ShowWindow($targetHandle, 9) | Out-Null
     [Win32]::SetForegroundWindow($targetHandle) | Out-Null
     Start-Sleep -Milliseconds 200
 
-    # Re-fetch rect right before clicking in case the window moved/resized
     [Win32]::GetWindowRect($targetHandle, [ref]$rect) | Out-Null
     $x = [int](($rect.Left + $rect.Right) / 2)
     $y = [int](($rect.Top + $rect.Bottom) / 2)
 
     [Win32]::SetCursorPos($x, $y) | Out-Null
     Start-Sleep -Milliseconds 100
-    [Win32]::mouse_event(0x0002, 0, 0, 0, 0) # Left down
+    [Win32]::mouse_event(0x0002, 0, 0, 0, 0)
     Start-Sleep -Milliseconds 50
-    [Win32]::mouse_event(0x0004, 0, 0, 0, 0) # Left up
+    [Win32]::mouse_event(0x0004, 0, 0, 0, 0)
 }
