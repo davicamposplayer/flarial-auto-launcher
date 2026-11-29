@@ -1,90 +1,83 @@
 # Flarial Auto-Launcher
 
-A lightweight PowerShell utility that enables one-click automatic launching for Flarial Launcher v2 (Minecraft Bedrock Edition) on Windows 10 and Windows 11.
+An automated PowerShell launcher and performance suite for **Flarial Client** (Minecraft Bedrock UWP). It handles silent startup, automatic MSIX updates, UI Automation / Win32 launch triggering, CPU/GPU prioritization, high-latency server optimization, an in-game telemetry HUD, and post-session cleanup.
 
-Because recent WebView2-based releases of the Flarial Launcher removed native auto-launch functionality and do not accept standard keyboard confirmation events, this script checks for launcher updates, resolves the packaged application ID, dynamically polls the active launcher window state, triggers the **Launch** button once enabled, and closes the launcher cleanly after client injection completes.
+---
 
 ## Features
 
-- **Single-Instance & Console Suppression:** Acquires a named system `Mutex` (`Global\FlarialAutoLauncherMutex`) to prevent duplicate executions and hides the host console handle via `ShowWindow` (`user32.dll`).
-- **Automated MSIX Update Check:** Queries the official `flarialmc/Flarial.Launcher` GitHub Releases API against the installed package version (`Get-AppxPackage`) and installs newer `.msix`/`.msixbundle` packages silently via `Add-AppxPackage`.
-- **Loop-Safe Package Resolution:** Queries installed Windows application packages via `Get-StartApps` and filters strictly for packaged MSIX/UWP AppIDs (`*!*`), preventing recursion loops if a user shortcut contains "Flarial" in its name.
-- **Window Handle & Dimension Validation:** Polls active processes using `IsWindowVisible` and `GetWindowRect` to filter out background WebView2 helper processes before dispatching input.
-- **Dynamic UI Polling & Hybrid Input Dispatch:** Continuously polls the WebView2 UI Automation tree (`UIAutomationClient`) until the **Launch** button is rendered and enabled (`IsEnabled`), invoking it natively without hijacking the cursor and falling back to verified center-window coordinate input (`user32.dll`) if necessary.
-- **Injection Verification & Graceful Cleanup:** Monitors `Minecraft.Windows.exe` for loaded `*Flarial*` modules, waits for the UI input loop to settle, and closes the launcher automatically.
-- **Performance Telemetry Log:** Records button readiness latency, DLL injection duration, and total execution time to `%LOCALAPPDATA%\Flarial\timings.log`.
-- **Native Execution:** Written entirely in standard PowerShell using built-in Windows assemblies and APIs, requiring no external runtimes or third-party dependencies.
+* **Single-Instance Guard (`Mutex`)**: Prevents duplicate launcher processes from running simultaneously.
+* **Auto-Updater (MSIX)**: Queries the official `flarialmc/Flarial.Launcher` GitHub Releases API and silently installs newer `.msix` / `.msixbundle` builds when available.
+* **Hybrid Launch Automation**: Locates the UWP package via `Get-StartApps`, waits for the visible WebView2 window, triggers the **Launch** button via Windows UI Automation (with a DPI-aware Win32 mouse fallback), and minimizes the launcher immediately.
+* **CPU & GPU Focus GUIs**:
+  * **CPU Priority**: Choose between `No priority`, `Medium priority`, `High priority`, and `Maximum priority` (`RealTime`).
+  * **GPU Preference**: Configures Windows DirectX `UserGpuPreferences` (`Default`, `Balanced`, `High GPU performance`, `Maximum GPU focus`) for `Minecraft.Windows.exe`.
+* **In-Game Telemetry HUD (`Alt + Hotkey`)**:
+  * Configurable global hotkey (`Alt + M` by default, customizable on startup).
+  * Displays live **FPS**, **CPU %**, **GPU %**, and **Server Latency (ms)** (`Local` when in singleplayer).
+  * Includes a **Live Settings** button to adjust CPU/GPU focus mid-game without restarting.
+* **Cross-Region Latency Enhancer**: Monitors active Minecraft UDP server endpoints and prompts to enable `0.5ms` Windows high-resolution timers (`NtSetTimerResolution`) and low-latency TCP socket flags (`TcpAckFrequency` / `TCPNoDelay`) when connecting to high-ping regions (`>= 95 ms`).
+* **DLL Injection Verification & Auto-Close**: Polls `Minecraft.Windows.exe` modules until the Flarial DLL is injected, then closes both the Flarial Launcher and host console automatically.
+* **Post-Session Cleanup & Auto-Backup**: Upon closing Minecraft, trims residual background RAM (`EmptyWorkingSet`), clears temporary WebView2 cache, backs up Minecraft worlds and Flarial configs (retaining the 3 most recent archives), and displays a session summary.
 
-## Prerequisites
+---
 
-- Windows 10 or Windows 11
-- Flarial Launcher v2 installed on the system (or internet access on first run to fetch the latest MSIX release automatically)
+## Repository Structure
 
-## Installation and Usage
+* `FlarialAuto.ps1` — Main automation, GUI, telemetry HUD, and session management script.
+* `Install.ps1` — Copies the script to `%LOCALAPPDATA%\Flarial` and creates a Desktop shortcut.
+* `Extract_Icon.ps1` — Standalone utility to extract the official `.ico` from the installed Flarial MSIX package (optional, if you want to use a custom icon instead).
+* `Uninstall.ps1` — Removes `%LOCALAPPDATA%\Flarial` and the Desktop shortcut.
+* `LICENSE` — MIT License.
 
-### 1. Store the Script
-Download `FlarialAuto.ps1` from this repository and place it in a permanent local directory using standard ASCII characters (for example, `C:\Flarial\` or `%LOCALAPPDATA%\Flarial\`). Avoid paths containing spaces or accented characters, as Windows shortcut targets can misinterpret non-ASCII paths.
+---
 
-### 2. Create a Desktop Shortcut
-1. Right-click on the Desktop and select **New > Shortcut**.
-2. Enter the following target command, replacing the path with the full resolved path to your script (do not use environment variables such as `%LOCALAPPDATA%` inside the shortcut target):
-   ```text
-   powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "C:\Path\To\FlarialAuto.ps1"
-   ```
-3. Click **Next**, assign a name to the shortcut, and select **Finish**.
+## Installation
 
-### 3. Extract the Application Icon (Optional)
-To apply the official application icon to the newly created shortcut, run the following snippet in PowerShell to extract and convert the local package asset into an `.ico` file:
+1. Clone or download this repository and extract all files into the same folder.
+2. *(Optional)* Run `Extract_Icon.ps1` if you want to extract the default Flarial icon, or place your own `flarial.ico` inside `%LOCALAPPDATA%\Flarial`.
+3. Right-click `Install.ps1` and select **Run with PowerShell** (or run it from a terminal):
 
 ```powershell
-$dir = "$env:LOCALAPPDATA\Flarial"
-New-Item -ItemType Directory -Force -Path $dir | Out-Null
-
-$pkg = (Get-AppxPackage *Flarial*).InstallLocation
-$pngPath = (Get-ChildItem $pkg -Recurse -Include *.png | Sort-Object Length -Descending | Select-Object -First 1).FullName
-
-Add-Type -AssemblyName System.Drawing
-$bmp = [System.Drawing.Bitmap]::FromFile($pngPath)
-$resized = New-Object System.Drawing.Bitmap($bmp, 256, 256)
-$icoPath = "$dir\flarial.ico"
-
-$fs = [System.IO.File]::Create($icoPath)
-$bw = New-Object System.IO.BinaryWriter($fs)
-$bw.Write([uint16]0); $bw.Write([uint16]1); $bw.Write([uint16]1)
-
-$ms = New-Object System.IO.MemoryStream
-$resized.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
-$pngBytes = $ms.ToArray()
-
-$bw.Write([byte]0); $bw.Write([byte]0); $bw.Write([byte]0); $bw.Write([byte]0)
-$bw.Write([uint16]1); $bw.Write([uint16]32)
-$bw.Write([uint32]$pngBytes.Length); $bw.Write([uint32]22)
-$bw.Write($pngBytes)
-
-$bw.Close(); $fs.Close(); $ms.Dispose(); $bmp.Dispose(); $resized.Dispose()
+powershell.exe -ExecutionPolicy Bypass -File ".\Install.ps1"
 ```
 
-Open the shortcut **Properties**, select **Change Icon...**, and browse to `%LOCALAPPDATA%\Flarial\flarial.ico`.
+4. Launch **Flarial Auto-Launcher** from your Desktop shortcut.
 
-## Configuration and Diagnostics
+---
 
-### Skipping the Startup Update Check
-To bypass the GitHub Releases version check for offline use or faster launches, append `-SkipUpdate` to the shortcut target:
+## Command-Line Flags
 
-```text
-powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "C:\Path\To\FlarialAuto.ps1" -SkipUpdate
+You can pass optional switches when running `FlarialAuto.ps1` directly:
+
+* `-SkipUpdate` — Skips the GitHub Releases version check on startup.
+* `-NoHighPriority` — Defaults CPU priority selection to `No priority` (`Normal`).
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%LOCALAPPDATA%\Flarial\FlarialAuto.ps1" -SkipUpdate
 ```
 
-### Viewing Timing Metrics
-After each execution, the utility appends timing metrics to `%LOCALAPPDATA%\Flarial\timings.log`:
+---
 
-```text
-[2026-11-29 12:00:00] LaunchBtnReady=1140ms (UIA=True) | ClientInject=3420ms (Injected=True) | Total=5890ms
-```
+## Logs, Config & Backups
 
-- `LaunchBtnReady`: Elapsed time from launcher startup until the **Launch** button became interactive.
-- `ClientInject`: Elapsed time from launcher invocation until the Flarial client DLL was detected inside `Minecraft.Windows.exe`.
+All runtime data is stored in `%LOCALAPPDATA%\Flarial\`:
 
-## Disclaimer
+* `config.json` — Persists your last selected CPU focus, GPU focus, and HUD hotkey.
+* `timings.log` — Records startup telemetry (`LaunchBtnReady`, `ClientInject`, applied priorities, and session summaries).
+* `Backups\` — Stores compressed `.zip` backups of `minecraftWorlds` and Flarial settings (up to 3 rolling backups).
 
-This is an unofficial community utility and is not affiliated with, endorsed by, or maintained by the Flarial Client development team. No proprietary binaries, executables, or client DLLs are distributed in this repository.
+---
+
+## Requirements
+
+* Windows 10 or Windows 11
+* Minecraft for Windows (Bedrock UWP)
+* Flarial Launcher (MSIX)
+* PowerShell 5.1 or newer
+
+---
+
+## License
+
+This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
