@@ -4,13 +4,14 @@
 
 ---
 
-## Tutorial
+## Tutorial (How to install Flarial)
+```ini
 
-   *`https://github.com/user-attachments/assets/4903d5cf-f8d9-4ed7-91f5-4671c52f7a2e`*
+                            https://github.com/user-attachments/assets/4903d5cf-f8d9-4ed7-91f5-4671c52f7a2e
+```
+ To acess the tutorial, you need to click the link above, highlight it, right click it and click "Go to https://github.com/user-attachments/assets/..." **[Note: do not acess the link "https://github.com/user-attachments/assets/", it throws you into a 404 page.]**
 
-
-
-
+---
 ## Features
 
 * **Single-Instance Guard**: Prevents duplicate launcher processes from running simultaneously (`Mutex` on Windows, `flock` on Linux).
