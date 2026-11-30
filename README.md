@@ -4,6 +4,13 @@
 
 ---
 
+## Tutorial
+
+   *`https://github.com/user-attachments/assets/4903d5cf-f8d9-4ed7-91f5-4671c52f7a2e`*
+
+
+
+
 ## Features
 
 * **Single-Instance Guard**: Prevents duplicate launcher processes from running simultaneously (`Mutex` on Windows, `flock` on Linux).
