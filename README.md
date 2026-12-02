@@ -4,15 +4,11 @@
 
 ---
 
-## Tutorial (How to install Flarial)
+## Tutorial
 
-
+### How to install *Flarial*
 
 https://github.com/user-attachments/assets/5156f698-9adb-4631-9033-981eecb4d041
-
-
-
- To acess the tutorial, you need to click the link above, highlight it, right click it and click "Go to https://github.com/user-attachments/assets/..." **[Note: do not acess the link "https://github.com/user-attachments/assets/", it throws you into a 404 page.]**
 
 ---
 ## Features
