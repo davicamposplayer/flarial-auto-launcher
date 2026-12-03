@@ -20,7 +20,7 @@
 
 
 > [!IMPORTANT]
-> **Official Minecraft Required:** As shown in the tutorial, **cracked or pirated versions of Minecraft are not supported** by Flarial Client or this launcher.
+> **Official Minecraft Required:** **Cracked or pirated versions of Minecraft are not supported** by Flarial Client or this launcher.
 
 ---
 > [!IMPORTANT]
