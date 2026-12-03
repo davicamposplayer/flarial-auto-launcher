@@ -1,7 +1,5 @@
 # Flarial Auto-Launcher
 
-# Flarial Auto-Launcher
-
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-blue)](#requirements) [![Release](https://img.shields.io/github/v/release/davicamposplayer/flarial-auto-launcher?include_prereleases)](https://github.com/davicamposplayer/flarial-auto-launcher/releases) [![Downloads](https://img.shields.io/github/downloads/davicamposplayer/flarial-auto-launcher/total)](https://github.com/davicamposplayer/flarial-auto-launcher/releases) [![License](https://img.shields.io/github/license/davicamposplayer/flarial-auto-launcher)](LICENSE)
 
 
