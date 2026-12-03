@@ -1,9 +1,9 @@
 # Flarial Auto-Launcher
 
-[![Platform](https://shields.io)](https://github.com)
-[![Release](https://shields.io)](https://github.com/releases)
-[![Downloads](https://shields.io)](https://github.com/releases)
-[![License](https://shields.io)](LICENSE)
+# Flarial Auto-Launcher
+
+[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-blue)](#requirements) [![Release](https://img.shields.io/github/v/release/davicamposplayer/flarial-auto-launcher?include_prereleases)](https://github.com/davicamposplayer/flarial-auto-launcher/releases) [![Downloads](https://img.shields.io/github/downloads/davicamposplayer/flarial-auto-launcher/total)](https://github.com/davicamposplayer/flarial-auto-launcher/releases) [![License](https://img.shields.io/github/license/davicamposplayer/flarial-auto-launcher)](LICENSE)
+
 
 An **automated launcher and performance suite** for **Flarial Client** (Minecraft Bedrock UWP on Windows, Flatpak `mcpelauncher` on Linux, and `Minecraft Bedrock Launcher.app` on macOS). It handles silent startup, dual self/client auto-updates, UI Automation / native module launch triggering, quick performance profiles, CPU/GPU prioritization, high-latency server optimization, an in-game telemetry HUD, and post-session summaries.
 
